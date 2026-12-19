@@ -19,7 +19,9 @@ export default function Home() {
           I&apos;m a teacher or tutor
         </Link>
       </div>
-      <p className="text-sm text-slate-500">Coming soon: the pupil and facilitator pages are built in later phases.</p>
+      <p className="text-sm text-slate-500">
+        A 10-minute starting check, then 8-question practice sessions on Year 7 maths. No names, no adverts, no tracking.
+      </p>
     </main>
   );
 }

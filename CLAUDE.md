@@ -36,10 +36,21 @@ docs/PRD.md                 the spec
 supabase/migrations/        SQL migrations (schema + RLS), applied in filename order
 supabase/seed.sql           topics seed, safe to re-run
 supabase/seed_templates.sql templates rows, GENERATED from code by `npm run content`
+supabase/config.jsonc       local Supabase stack (`npx supabase start`)
 supabase/tests/             local-only Supabase stub + RLS assertions used by `npm run db:check`
 scripts/                    generate-content.ts (seed SQL + review sheet), db-check.sh
+e2e/run.ts                  full browser run of both roles against the local stack (`npm run e2e`)
 docs/template-review.md     GENERATED sample questions for a person to review
-src/app/                    routes: (pupil) pages, /facilitator pages, /api routes
+src/app/                    pupil: /start (code), /home, /session/[id] (player), /session/[id]/done
+                            facilitator: /facilitator, /facilitator/groups/[id] (+ /codes, /export.csv)
+                            /auth/callback (magic link), actions/ (server actions for both roles)
+src/lib/pupil/              signed pupil cookie (auth.ts) and all pupil reads/writes (service.ts)
+src/lib/facilitator/        facilitator reads/writes through the RLS client, CSV
+src/lib/flow/               diagnostic plan (12 + 8 adaptive), practice plan (6 focus + 2 review),
+                            London dates and streaks, pre/post results
+src/lib/ai/                 prompt, Claude call (Haiku, structured output), reply validation,
+                            stored fallbacks, cache + log (service.ts)
+src/lib/render/math.ts      text with $...$ -> escaped HTML + MathML (no KaTeX JS/CSS/fonts on the page)
 src/lib/supabase/           client.ts (browser), server.ts (server + admin), proxy.ts, types.ts
 src/lib/topics.ts           the 12 topics (single source of truth, mirrored by seed.sql)
 src/lib/math/               exact Rational, linear expressions, seeded RNG
@@ -65,13 +76,15 @@ npm run typecheck
 npm run build
 npm run db:check              # migrations + seeds on a throwaway local Postgres, then RLS checks
 npm run content               # regenerate supabase/seed_templates.sql and docs/template-review.md
+npx supabase start            # local stack; then `npx supabase db reset` to apply migrations + seeds
+npm run e2e                   # browser run of both roles (needs `npm run build && npm start` + local stack)
 ```
 
 Database: apply `supabase/migrations/*.sql`, then `supabase/seed.sql`, then `supabase/seed_templates.sql`
 in the Supabase SQL editor,
 or with the Supabase CLI (`supabase link` then `supabase db push`).
 
-Deploy: Vercel project with Root Directory set to `learno`. Add the variables from `.env.example`
+Deploy: Vercel project at the repository root. Add the variables from `.env.example`
 in Vercel project settings. Pushing to the main branch deploys production; other branches get previews.
 
 ## Conventions
@@ -84,3 +97,9 @@ in Vercel project settings. Pushing to the main branch deploys production; other
   or correctness flag sent by the browser.
 - Keep pages light (target under 200 KB) and mobile first: big tap targets, one question per screen.
 - Friendly language for pupils: "check", "practice", never "test" or "exam" in pupil UI.
+- Pages read cookies/params inside `<Suspense>` (Cache Components). Code that reads the clock in a
+  server render calls `await io()` first (see `getPupilId`, `getFacilitator`).
+- Session flow: `session_items` hold the planned questions (template + params). The browser sends only
+  (item id, typed answer); the server checks ownership, order, rebuilds and marks. Hints are counted in
+  `session_items.hints_served`, explanations only after a recorded wrong attempt.
+- The diagnostic has no feedback or hints. Practice shows right/wrong, worked steps and the AI explanation.

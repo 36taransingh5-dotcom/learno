@@ -45,3 +45,7 @@ create policy "session_items owner select" on public.session_items
   using (exists (select 1 from public.sessions s where s.id = session_id and public.is_my_pupil(s.pupil_id)));
 
 -- ai_cache: no policies. Server only.
+
+-- At most one diagnostic and one post-test per pupil (guards against a double tap on "Start").
+create unique index sessions_one_diagnostic_idx on public.sessions (pupil_id, type)
+  where type in ('diagnostic', 'post_test');
