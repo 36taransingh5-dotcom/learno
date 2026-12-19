@@ -6,7 +6,7 @@ import { requirePupil } from "@/lib/pupil/auth";
 import { getSessionView, PupilError } from "@/lib/pupil/service";
 import { Player } from "./player";
 
-export const metadata: Metadata = { title: "Questions · Learno" };
+export const metadata: Metadata = { title: "Questions" };
 
 export default function SessionPage(props: PageProps<"/session/[id]">) {
   return (

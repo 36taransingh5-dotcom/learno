@@ -8,7 +8,7 @@ export function CodeForm() {
   const [state, action, pending] = useActionState<CodeState, FormData>(enterCode, { error: null });
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label htmlFor="code" className="text-lg font-medium">
+      <label htmlFor="code" className="text-center text-lg font-semibold">
         Your code
       </label>
       <input
@@ -20,7 +20,7 @@ export function CodeForm() {
         spellCheck={false}
         maxLength={9}
         placeholder="ACD 347"
-        className="rounded-2xl border-2 border-slate-300 px-4 py-4 text-center font-mono text-3xl tracking-widest uppercase focus:border-indigo-600 focus:outline-none"
+        className="rounded-full border-2 border-slate-300 bg-white px-4 py-4 text-center font-mono text-3xl tracking-widest uppercase focus:border-indigo-600 focus:outline-none"
         aria-describedby={state.error ? "code-error" : undefined}
       />
       {state.error && (

@@ -1,8 +1,12 @@
 @AGENTS.md
 
-# Learno
+# Learno (shown to users as "Piko")
 
 A free 10-minute Year 7 maths diagnostic, then short targeted practice. Full spec: `docs/PRD.md`.
+The app and its AI coach are both called **Piko** in the UI: the name lives only in `src/lib/brand.ts`.
+The repo, Vercel project, database and the `learno_pupil` cookie keep the old name on purpose.
+Live at https://pikomaths.vercel.app (printed on code slips, `APP_ADDRESS`) and https://learno-murex.vercel.app.
+Teacher magic links only work from an address listed in Supabase Auth > URL Configuration > Redirect URLs.
 Start every session by reading `docs/PRD.md` and this file. Plan before writing code in each phase.
 
 ## Hard rules
@@ -27,7 +31,8 @@ Start every session by reading `docs/PRD.md` and this file. Plan before writing 
 - Pupils have **no** Supabase account: they get a signed cookie from their code, and pupil
   routes use the admin client (`createAdminClient`) scoped to that pupil's id.
 - KaTeX for maths display. Vitest for tests. Hosted on Vercel.
-- Claude API (Haiku live, Sonnet offline for drafting templates), server routes only.
+- Hints/explanations model, server routes only: OpenAI (`OPENAI_API_KEY`, `OPENAI_MODEL`, default gpt-6-luna)
+  if set, else Claude API (Haiku). `src/lib/ai/model.ts` picks. Sonnet offline for drafting templates.
 
 ## Folders
 
@@ -48,7 +53,7 @@ src/lib/pupil/              signed pupil cookie (auth.ts) and all pupil reads/wr
 src/lib/facilitator/        facilitator reads/writes through the RLS client, CSV
 src/lib/flow/               diagnostic plan (12 + 8 adaptive), practice plan (6 focus + 2 review),
                             London dates and streaks, pre/post results
-src/lib/ai/                 prompt, Claude call (Haiku, structured output), reply validation,
+src/lib/ai/                 prompt, model.ts (picks OpenAI or Claude), openai.ts / claude.ts (structured output), reply validation,
                             stored fallbacks, cache + log (service.ts)
 src/lib/render/math.ts      text with $...$ -> escaped HTML + MathML (no KaTeX JS/CSS/fonts on the page)
 src/lib/supabase/           client.ts (browser), server.ts (server + admin), proxy.ts, types.ts
@@ -58,6 +63,8 @@ src/lib/questions/          36 templates (3 per topic, difficulty 1-3): params(r
                             -> { prompt, answer, workedSolution }. Store params; rebuild to mark.
 src/lib/checker/            exact answer checking (integers, decimals, fractions, %, ratios, linear expressions)
 src/lib/mastery/            mastery score rule from the PRD
+src/lib/demo/               demo mode: simulated histories through the real planners (simulate.ts), throwaway
+                            demo accounts listed in demo_accounts, deleted after 24 hours (service.ts)
 src/proxy.ts                refreshes facilitator Supabase session
 ```
 

@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { explanationAction, hintAction, submitAnswerAction } from "@/app/actions/pupil";
+import { COACH_NAME, CoachOrb, CoachSays, TrustChip } from "@/components/coach";
 import { primaryButton, secondaryButton } from "@/components/ui";
 import type { ItemView, SessionView, SubmitResult } from "@/lib/pupil/service";
 
 type Feedback = Extract<SubmitResult, { status: "recorded" }>["feedback"];
-type Explanation = { html: string; stepsHtml: string[] } | "loading" | "failed" | null;
+type Explanation = { html: string; stepsHtml: string[]; ai: boolean } | "loading" | "failed" | null;
+type Hint = { html: string; ai: boolean };
 
 const Html = ({ html, className }: { html: string; className?: string }) => (
   // HTML built on the server by renderMathText: escaped text plus KaTeX MathML.
@@ -33,7 +35,7 @@ function ReadAloud({ text }: { text: string }) {
         u.rate = 0.9;
         window.speechSynthesis.speak(u);
       }}
-      className="rounded-full border border-slate-300 px-3 py-1 text-sm text-slate-700"
+      className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700"
       aria-label="Read the question aloud"
     >
       🔊 Read aloud
@@ -50,7 +52,8 @@ export function Player({ initial }: { initial: SessionView }) {
   );
   const [answer, setAnswer] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [hints, setHints] = useState<string[]>([]);
+  const [hints, setHints] = useState<Hint[]>([]);
+  const [hintLoading, setHintLoading] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [explanation, setExplanation] = useState<Explanation>(null);
   const [done, setDone] = useState(false);
@@ -122,9 +125,11 @@ export function Player({ initial }: { initial: SessionView }) {
   function hint() {
     if (!current) return;
     const item = current;
+    setHintLoading(true);
     startTransition(async () => {
       const res = await hintAction(item.id);
-      if (res.ok) setHints((h) => [...h, res.data.html]);
+      setHintLoading(false);
+      if (res.ok) setHints((h) => [...h, { html: res.data.html, ai: res.data.ai }]);
       else setMessage(res.error);
     });
   }
@@ -136,18 +141,18 @@ export function Player({ initial }: { initial: SessionView }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <div className="mb-1 flex justify-between text-sm text-slate-600">
+        <div className="mb-2 flex justify-between text-sm font-medium text-slate-600">
           <span>{shown.topicName}</span>
           <span>
             {Math.min(answered + (feedback ? 0 : 1), initial.total)} of {initial.total}
           </span>
         </div>
-        <div className="h-2 w-full rounded-full bg-slate-200" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-2 rounded-full bg-indigo-600 transition-all" style={{ width: `${progress}%` }} />
+        <div className="h-2.5 w-full rounded-full bg-white shadow-inner" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-2.5 rounded-full bg-gradient-to-r from-indigo-400 to-rose-400 transition-all" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 rounded-[1.75rem] bg-white p-5 shadow-card">
         <p className="text-2xl leading-relaxed">
           <Html html={shown.promptHtml} />
         </p>
@@ -180,7 +185,7 @@ export function Player({ initial }: { initial: SessionView }) {
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="go"
-              className="w-full rounded-2xl border-2 border-slate-300 px-4 py-4 text-2xl focus:border-indigo-600 focus:outline-none"
+              className="w-full rounded-2xl border-2 border-slate-300 bg-white px-4 py-4 text-2xl focus:border-indigo-600 focus:outline-none"
               aria-describedby="answer-help"
             />
             {current.unit && current.unit !== "£" && <span className="text-2xl">{current.unit}</span>}
@@ -194,23 +199,32 @@ export function Player({ initial }: { initial: SessionView }) {
             </p>
           )}
 
-          {hints.length > 0 && (
-            <ol className="flex flex-col gap-2" aria-label="Hints">
+          {(hints.length > 0 || hintLoading) && (
+            <ol className="flex flex-col gap-3" aria-label={`Hints from ${COACH_NAME}`} aria-live="polite">
               {hints.map((h, i) => (
-                <li key={i} className="rounded-xl bg-sky-50 p-3 text-lg text-sky-900">
-                  💡 <Html html={h} />
+                <li key={i}>
+                  <CoachSays label={`${COACH_NAME} · ${h.ai ? "AI hint" : "hint"} ${i + 1}`}>
+                    <p className="text-lg text-slate-800">
+                      <Html html={h.html} />
+                    </p>
+                  </CoachSays>
                 </li>
               ))}
+              {hintLoading && (
+                <li>
+                  <CoachSays thinking />
+                </li>
+              )}
             </ol>
           )}
 
           <button type="submit" disabled={pending} className={primaryButton}>
-            {pending ? "Checking…" : isPractice ? "Check" : "Next"}
+            {pending && !hintLoading ? "Checking…" : isPractice ? "Check" : "Next"}
           </button>
           {isPractice ? (
             hints.length < 2 && (
               <button type="button" onClick={hint} disabled={pending} className={secondaryButton}>
-                {hints.length === 0 ? "I need a hint" : "Another hint"}
+                {hints.length === 0 ? `Ask ${COACH_NAME} for a hint` : `Ask ${COACH_NAME} for another hint`}
               </button>
             )
           ) : (
@@ -224,42 +238,48 @@ export function Player({ initial }: { initial: SessionView }) {
       {feedback && (
         <section className="flex flex-col gap-4" aria-live="polite">
           {feedback.correct ? (
-            <p className="rounded-2xl bg-emerald-50 p-4 text-2xl font-semibold text-emerald-800">✓ Correct!</p>
+            <div className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-emerald-50 p-5">
+              <div className="flex flex-col items-start gap-2">
+                <p className="text-2xl font-semibold text-emerald-800">✓ Correct!</p>
+                <TrustChip kind="code" />
+              </div>
+              <CoachOrb size={52} mood="happy" />
+            </div>
           ) : (
-            <div className="rounded-2xl bg-amber-50 p-4 text-amber-950">
+            <div className="flex flex-col items-start gap-2 rounded-[1.75rem] bg-amber-50 p-5 text-amber-950">
               <p className="text-xl font-semibold">Not quite. The answer is {feedback.correctAnswer}.</p>
-              {feedback.note && <p className="mt-1">{feedback.note}</p>}
+              {feedback.note && <p>{feedback.note}</p>}
+              <TrustChip kind="code" />
             </div>
           )}
-          {!feedback.correct && (
-            <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 p-4">
-              {explanation === "loading" && <p className="text-slate-500">Working out an explanation…</p>}
-              {explanation && typeof explanation === "object" ? (
-                <>
-                  <p className="text-lg">
-                    <Html html={explanation.html} />
-                  </p>
-                  <ol className="list-decimal space-y-1 pl-6 text-lg">
-                    {explanation.stepsHtml.map((s, i) => (
-                      <li key={i}>
-                        <Html html={s} />
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              ) : (
-                explanation !== "loading" && (
-                  <ol className="list-decimal space-y-1 pl-6 text-lg">
-                    {feedback.stepsHtml.map((s, i) => (
-                      <li key={i}>
-                        <Html html={s} />
-                      </li>
-                    ))}
-                  </ol>
-                )
-              )}
-            </div>
-          )}
+          {!feedback.correct &&
+            (explanation === "loading" ? (
+              <CoachSays thinking />
+            ) : explanation && typeof explanation === "object" ? (
+              <CoachSays label={`${COACH_NAME} · ${explanation.ai ? "AI explanation" : "worked steps"}`}>
+                <p className="text-lg text-slate-800">
+                  <Html html={explanation.html} />
+                </p>
+                <ol className="mt-2 list-decimal space-y-1 pl-6 text-lg text-slate-800">
+                  {explanation.stepsHtml.map((s, i) => (
+                    <li key={i}>
+                      <Html html={s} />
+                    </li>
+                  ))}
+                </ol>
+              </CoachSays>
+            ) : (
+              <div className="rounded-[1.75rem] bg-white p-5 shadow-card">
+                <p className="mb-1 text-xs font-semibold tracking-wide text-slate-600 uppercase">Worked steps</p>
+                <ol className="list-decimal space-y-1 pl-6 text-lg">
+                  {feedback.stepsHtml.map((s, i) => (
+                    <li key={i}>
+                      <Html html={s} />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
           <button type="button" onClick={next} className={primaryButton} autoFocus>
             {done ? "Finish" : "Next question"}
           </button>

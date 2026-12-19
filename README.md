@@ -1,4 +1,4 @@
-# Learno
+# Piko (repo: learno)
 
 A free 10-minute Year 7 maths check, then short practice on each pupil's weakest topics.
 Built for tutoring clubs and charities. No pupil names, no adverts, no tracking.
@@ -47,7 +47,7 @@ npm run dev                   # http://localhost:3000
 ```
 
 Facilitator magic-link emails arrive in the local mailbox at http://127.0.0.1:54324.
-`ANTHROPIC_API_KEY` is optional: without it, hints and explanations use the stored fallbacks.
+`OPENAI_API_KEY` (or `ANTHROPIC_API_KEY`) is optional: without one, hints and explanations use the stored fallbacks.
 
 ## Checks
 

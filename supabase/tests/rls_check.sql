@@ -25,6 +25,7 @@ insert into public.sessions (id, pupil_id, type) values
 insert into public.session_items (session_id, position, template_id, topic_id, difficulty, params) values
   ('40000000-0000-0000-0000-000000000001', 1, '30000000-0000-0000-0000-000000000001', 4, 1, '{}');
 insert into public.ai_cache (cache_key, kind, output) values (repeat('a', 64), 'hint', '{"text":"x","steps":[]}');
+insert into public.demo_accounts (user_id) values ('00000000-0000-0000-0000-00000000000b');
 
 -- Privacy constraints reject names.
 do $$ begin
@@ -54,7 +55,17 @@ do $$ begin
   assert (select count(*) from public.facilitators) = 1, 'A sees other facilitators';
   assert (select count(*) from public.ai_logs) = 0, 'ai_logs visible';
   assert (select count(*) from public.ai_cache) = 0, 'ai_cache visible';
+  assert (select count(*) from public.demo_accounts) = 0, 'demo_accounts visible';
   assert (select count(*) from public.session_items) = 1, 'A cannot see own session items';
+end $$;
+
+-- A cannot mark or unmark demo accounts (server only).
+do $$ begin
+  begin
+    insert into public.demo_accounts (user_id) values ('00000000-0000-0000-0000-00000000000a');
+    raise exception 'A could insert into demo_accounts';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- A can open the post-test and assign a topic for their own group.

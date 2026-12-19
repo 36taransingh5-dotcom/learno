@@ -3,14 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { assignTopicAction, setPostTestAction } from "@/app/actions/facilitator";
+import { DemoBanner } from "@/components/demo-buttons";
 import { card } from "@/components/ui";
+import { isDemoUser } from "@/lib/demo/service";
 import { formatCode } from "@/lib/codes";
 import { FacilitatorError, groupDashboard, requireFacilitator } from "@/lib/facilitator/service";
 import type { Band } from "@/lib/mastery";
 import { TOPICS } from "@/lib/topics";
 import { AddPupilsForm, DeleteGroupForm } from "../../forms";
 
-export const metadata: Metadata = { title: "Group · Learno" };
+export const metadata: Metadata = { title: "Group" };
 
 export default function GroupPage(props: PageProps<"/facilitator/groups/[id]">) {
   return (
@@ -42,6 +44,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     if (error instanceof FacilitatorError) redirect("/facilitator");
     throw error;
   }
+  const demo = await isDemoUser(f.userId);
   const started = d.pupils.filter((p) => p.diagnosticDone).length;
   const sessionsThisWeek = d.pupils.reduce((s, p) => s + p.practiceThisWeek, 0);
   const assigned = TOPICS.find((t) => t.id === d.group.assignedTopicId);
@@ -53,18 +56,25 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           ← All groups
         </Link>
       </nav>
+      {demo && (
+        <DemoBanner>
+          <p className="mt-2 text-indigo-900">
+            These pupils and results are simulated. Every control works: open the final check, assign a topic, print codes or download the CSV.
+          </p>
+        </DemoBanner>
+      )}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">{d.group.name}</h1>
+          <h1 className="text-3xl font-semibold">{d.group.name}</h1>
           <p className="text-slate-600">
             {d.pupils.length} pupils · {started} finished the starting check · {sessionsThisWeek} practice session{sessionsThisWeek === 1 ? "" : "s"} this week
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/facilitator/groups/${id}/codes`} className="rounded-xl border-2 border-slate-300 px-4 py-2 font-medium">
+          <Link href={`/facilitator/groups/${id}/codes`} className="rounded-full border border-slate-200 bg-white px-4 py-2 font-semibold shadow-sm hover:bg-slate-50">
             Print codes
           </Link>
-          <a href={`/facilitator/groups/${id}/export.csv`} className="rounded-xl border-2 border-slate-300 px-4 py-2 font-medium">
+          <a href={`/facilitator/groups/${id}/export.csv`} className="rounded-full border border-slate-200 bg-white px-4 py-2 font-semibold shadow-sm hover:bg-slate-50">
             Download CSV
           </a>
         </div>
@@ -123,7 +133,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           </p>
           <form action={assignTopicAction} className="flex flex-wrap gap-2">
             <input type="hidden" name="groupId" value={id} />
-            <select name="topicId" defaultValue={assigned?.id ?? ""} className="rounded-xl border-2 border-slate-300 px-3 py-2" aria-label="Focus topic">
+            <select name="topicId" defaultValue={assigned?.id ?? ""} className="rounded-full border-2 border-slate-300 bg-white px-4 py-2" aria-label="Focus topic">
               <option value="">None (each pupil&apos;s weakest topics)</option>
               {TOPICS.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -131,7 +141,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
                 </option>
               ))}
             </select>
-            <button className="rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white">Save</button>
+            <button className="rounded-full bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700">Save</button>
           </form>
         </section>
 
@@ -143,7 +153,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <form action={setPostTestAction}>
             <input type="hidden" name="groupId" value={id} />
             <input type="hidden" name="open" value={d.group.postTestOpen ? "false" : "true"} />
-            <button className={d.group.postTestOpen ? "rounded-xl border-2 border-slate-300 px-4 py-2 font-medium" : "rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white"}>
+            <button className={d.group.postTestOpen ? "rounded-full border border-slate-200 bg-white px-4 py-2 font-semibold shadow-sm hover:bg-slate-50" : "rounded-full bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700"}>
               {d.group.postTestOpen ? "Close the final check" : "Open the final check"}
             </button>
           </form>

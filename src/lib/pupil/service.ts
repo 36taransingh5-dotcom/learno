@@ -391,7 +391,7 @@ export async function submitAnswer(
 
 // ---------------------------------------------------------------- hints and explanations (practice only)
 
-export type HintResult = { hintNumber: 1 | 2; html: string };
+export type HintResult = { hintNumber: 1 | 2; html: string; ai: boolean };
 
 export async function requestHint(pupil: CurrentPupil, itemId: string): Promise<HintResult> {
   const db = createAdminClient();
@@ -410,10 +410,11 @@ export async function requestHint(pupil: CurrentPupil, itemId: string): Promise<
     .select("id");
   if (!updated?.length) throw new PupilError("Try again.");
   const reply = await getHint(question, explanationStyle, hintNumber);
-  return { hintNumber, html: renderMathText(reply.text) };
+  // ai: written by the model (now or cached earlier); false means the stored hint written in advance.
+  return { hintNumber, html: renderMathText(reply.text), ai: reply.source !== "fallback" };
 }
 
-export type ExplanationResult = { html: string; stepsHtml: string[] };
+export type ExplanationResult = { html: string; stepsHtml: string[]; ai: boolean };
 
 export async function requestExplanation(pupil: CurrentPupil, itemId: string): Promise<ExplanationResult> {
   const db = createAdminClient();
@@ -426,7 +427,7 @@ export async function requestExplanation(pupil: CurrentPupil, itemId: string): P
     .maybeSingle();
   if (!attempt || attempt.correct) throw new PupilError("Explanations come after a wrong answer.");
   const reply = await getExplanation(question, explanationStyle, attempt.answer_given || null, attempt.id);
-  return { html: renderMathText(reply.text), stepsHtml: reply.steps.map(renderMathText) };
+  return { html: renderMathText(reply.text), stepsHtml: reply.steps.map(renderMathText), ai: reply.source !== "fallback" };
 }
 
 // ---------------------------------------------------------------- home and progress

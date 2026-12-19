@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { GeneratedQuestion } from "../questions";
 import { formatAnswer } from "../checker/answer";
 import { createAdminClient } from "../supabase/server";
-import { askClaude } from "./claude";
+import { askModel } from "./model";
 import { fallbackExplanation, fallbackHint } from "./fallback";
 import { buildExplanationMessage, buildHintMessage, sanitisePupilAnswer } from "./prompt";
 import { validateReply, type AiReply } from "./validate";
@@ -37,7 +37,7 @@ async function serve(
     if (check.ok) return { ...check.reply, source: "cache" };
   }
 
-  const result = await askClaude(message);
+  const result = await askModel(message);
   let served: ServedReply;
   if (result.ok) {
     const check = validateReply(kind, result.reply, correct);
@@ -45,9 +45,12 @@ async function serve(
       served = { ...check.reply, source: "model" };
       await db.from("ai_cache").upsert({ cache_key: key, kind, output: check.reply });
     } else {
+      // Reason codes only: never the prompt, the reply or anything about the pupil.
+      console.warn(`[ai] ${kind} reply rejected (${check.reason}), serving fallback`);
       served = { ...fallback(), source: "fallback" };
     }
   } else {
+    if (result.reason !== "no-api-key") console.warn(`[ai] ${kind} model call failed (${result.reason}), serving fallback`);
     served = { ...fallback(), source: "fallback" };
   }
 

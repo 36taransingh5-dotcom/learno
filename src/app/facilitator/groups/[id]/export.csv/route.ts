@@ -7,7 +7,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/facilitator/gro
   if (!f) return new Response("Sign in first.", { status: 401 });
   try {
     const d = await groupDashboard(f.db, id);
-    const filename = `learno-${d.group.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 40) || "group"}.csv`;
+    const filename = `piko-${d.group.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 40) || "group"}.csv`;
     return new Response("\uFEFF" + dashboardCsv(d), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

@@ -90,6 +90,7 @@ export type SessionItemRow = {
   shown_at: string | null;
   created_at: string;
 };
+export type DemoAccountRow = { user_id: string; created_at: string };
 export type AiCacheRow = { cache_key: string; kind: AiLogKind; output: Json; created_at: string };
 
 export type Database = {
@@ -109,6 +110,7 @@ export type Database = {
         "session_id" | "position" | "template_id" | "topic_id" | "difficulty" | "params"
       >;
       ai_cache: Table<AiCacheRow, "cache_key" | "kind" | "output">;
+      demo_accounts: Table<DemoAccountRow, "user_id">;
     };
     Views: { [_ in never]: never };
     Functions: {

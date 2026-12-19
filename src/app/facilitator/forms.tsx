@@ -10,7 +10,7 @@ import {
 } from "@/app/actions/facilitator";
 import { primaryButton, secondaryButton } from "@/components/ui";
 
-const input = "w-full rounded-xl border-2 border-slate-300 px-3 py-3 text-lg focus:border-indigo-600 focus:outline-none";
+const input = "w-full rounded-2xl border-2 border-slate-300 bg-white px-4 py-3 text-lg focus:border-indigo-600 focus:outline-none";
 const initial: FormState = { error: null };
 
 function ErrorText({ state }: { state: FormState }) {
@@ -76,7 +76,7 @@ export function AddPupilsForm({ groupId }: { groupId: string }) {
         <span className="text-sm font-medium">Add pupils</span>
         <input name="count" type="number" min={1} max={60} defaultValue={1} className={`${input} w-28`} />
       </label>
-      <button disabled={pending} className="rounded-xl border-2 border-slate-300 px-4 py-3 font-medium">
+      <button disabled={pending} className="rounded-full border border-slate-200 bg-white px-5 py-3 font-semibold shadow-sm hover:bg-slate-50">
         {pending ? "Adding…" : "Add codes"}
       </button>
       <ErrorText state={state} />
