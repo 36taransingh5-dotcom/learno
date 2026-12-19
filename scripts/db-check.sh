@@ -28,4 +28,6 @@ done
 "${PSQL[@]}" -f supabase/tests/grants.sql
 "${PSQL[@]}" -f supabase/seed.sql
 "${PSQL[@]}" -f supabase/seed.sql   # seed must be safe to re-run
+"${PSQL[@]}" -f supabase/seed_templates.sql
+"${PSQL[@]}" -f supabase/seed_templates.sql
 "${PSQL[@]}" -t -f supabase/tests/rls_check.sql

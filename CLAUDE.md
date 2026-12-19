@@ -35,12 +35,17 @@ Start every session by reading `docs/PRD.md` and this file. Plan before writing 
 docs/PRD.md                 the spec
 supabase/migrations/        SQL migrations (schema + RLS), applied in filename order
 supabase/seed.sql           topics seed, safe to re-run
-scripts/                    seed and maintenance scripts
+supabase/seed_templates.sql templates rows, GENERATED from code by `npm run content`
+supabase/tests/             local-only Supabase stub + RLS assertions used by `npm run db:check`
+scripts/                    generate-content.ts (seed SQL + review sheet), db-check.sh
+docs/template-review.md     GENERATED sample questions for a person to review
 src/app/                    routes: (pupil) pages, /facilitator pages, /api routes
 src/lib/supabase/           client.ts (browser), server.ts (server + admin), proxy.ts, types.ts
 src/lib/topics.ts           the 12 topics (single source of truth, mirrored by seed.sql)
-src/lib/questions/          question templates: generate(rng) -> { prompt, answer, workedSolution }
-src/lib/checker/            exact answer checking (integers, decimals, fractions, %, linear expressions)
+src/lib/math/               exact Rational, linear expressions, seeded RNG
+src/lib/questions/          36 templates (3 per topic, difficulty 1-3): params(rng) then generate(params)
+                            -> { prompt, answer, workedSolution }. Store params; rebuild to mark.
+src/lib/checker/            exact answer checking (integers, decimals, fractions, %, ratios, linear expressions)
 src/lib/mastery/            mastery score rule from the PRD
 src/proxy.ts                refreshes facilitator Supabase session
 ```
@@ -58,10 +63,12 @@ npm run test:watch            # Vitest, watch mode
 npm run lint
 npm run typecheck
 npm run build
-npm run db:check              # apply migrations + seed to a throwaway local Postgres
+npm run db:check              # migrations + seeds on a throwaway local Postgres, then RLS checks
+npm run content               # regenerate supabase/seed_templates.sql and docs/template-review.md
 ```
 
-Database: apply `supabase/migrations/*.sql` then `supabase/seed.sql` in the Supabase SQL editor,
+Database: apply `supabase/migrations/*.sql`, then `supabase/seed.sql`, then `supabase/seed_templates.sql`
+in the Supabase SQL editor,
 or with the Supabase CLI (`supabase link` then `supabase db push`).
 
 Deploy: Vercel project with Root Directory set to `learno`. Add the variables from `.env.example`
@@ -70,5 +77,10 @@ in Vercel project settings. Pushing to the main branch deploys production; other
 ## Conventions
 
 - Commit after each PRD phase works. Tests before features in the checker, templates and mastery.
+- Adding or changing a template: add an oracle in `templates.test.ts` (an independent way to get the
+  answer, ideally by reading the question text), run `npm run content`, and review the new samples.
+- Never rename a template key once pupils have attempts against it; add a new template instead.
+- The server marks by rebuilding the question from (template key, params). Never trust an answer
+  or correctness flag sent by the browser.
 - Keep pages light (target under 200 KB) and mobile first: big tap targets, one question per screen.
 - Friendly language for pupils: "check", "practice", never "test" or "exam" in pupil UI.
