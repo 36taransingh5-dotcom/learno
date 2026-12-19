@@ -22,7 +22,14 @@ export type FacilitatorRow = {
   organisation: string | null;
   created_at: string;
 };
-export type GroupRow = { id: string; facilitator_id: string; name: string; created_at: string };
+export type GroupRow = {
+  id: string;
+  facilitator_id: string;
+  name: string;
+  created_at: string;
+  post_test_open: boolean;
+  assigned_topic_id: number | null;
+};
 export type PupilRow = { id: string; group_id: string; code: string; display_label: string; created_at: string };
 export type TopicRow = { id: number; slug: string; name: string; sort_order: number };
 export type TemplateRow = {
@@ -53,6 +60,7 @@ export type AttemptRow = {
   ms_taken: number | null;
   context: AttemptContext;
   created_at: string;
+  session_item_id: string | null;
 };
 export type MasteryRow = {
   pupil_id: string;
@@ -70,6 +78,20 @@ export type AiLogRow = {
   created_at: string;
 };
 
+export type SessionItemRow = {
+  id: string;
+  session_id: string;
+  position: number;
+  template_id: string;
+  topic_id: number;
+  difficulty: number;
+  params: Json;
+  hints_served: number;
+  shown_at: string | null;
+  created_at: string;
+};
+export type AiCacheRow = { cache_key: string; kind: AiLogKind; output: Json; created_at: string };
+
 export type Database = {
   public: {
     Tables: {
@@ -82,6 +104,11 @@ export type Database = {
       attempts: Table<AttemptRow, "pupil_id" | "template_id" | "params" | "answer_given" | "correct" | "context">;
       mastery: Table<MasteryRow, "pupil_id" | "topic_id">;
       ai_logs: Table<AiLogRow, "kind" | "prompt" | "output">;
+      session_items: Table<
+        SessionItemRow,
+        "session_id" | "position" | "template_id" | "topic_id" | "difficulty" | "params"
+      >;
+      ai_cache: Table<AiCacheRow, "cache_key" | "kind" | "output">;
     };
     Views: { [_ in never]: never };
     Functions: {

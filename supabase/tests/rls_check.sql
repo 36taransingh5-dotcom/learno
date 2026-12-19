@@ -20,6 +20,11 @@ insert into public.mastery (pupil_id, topic_id, score, attempts_count) values
   ('20000000-0000-0000-0000-000000000001', 4, 0.6, 2);
 insert into public.attempts (pupil_id, template_id, params, answer_given, correct, context) values
   ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '{}', '1/2', true, 'diagnostic');
+insert into public.sessions (id, pupil_id, type) values
+  ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'diagnostic');
+insert into public.session_items (session_id, position, template_id, topic_id, difficulty, params) values
+  ('40000000-0000-0000-0000-000000000001', 1, '30000000-0000-0000-0000-000000000001', 4, 1, '{}');
+insert into public.ai_cache (cache_key, kind, output) values (repeat('a', 64), 'hint', '{"text":"x","steps":[]}');
 
 -- Privacy constraints reject names.
 do $$ begin
@@ -48,6 +53,15 @@ do $$ begin
   assert (select count(*) from public.topics) = 12, 'topics not readable';
   assert (select count(*) from public.facilitators) = 1, 'A sees other facilitators';
   assert (select count(*) from public.ai_logs) = 0, 'ai_logs visible';
+  assert (select count(*) from public.ai_cache) = 0, 'ai_cache visible';
+  assert (select count(*) from public.session_items) = 1, 'A cannot see own session items';
+end $$;
+
+-- A can open the post-test and assign a topic for their own group.
+update public.groups set post_test_open = true, assigned_topic_id = 4
+  where id = '10000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert (select post_test_open from public.groups where id = '10000000-0000-0000-0000-000000000001'), 'A cannot open post-test';
 end $$;
 
 -- A cannot write results directly (only the server can).
@@ -55,6 +69,12 @@ do $$ begin
   begin
     insert into public.mastery (pupil_id, topic_id) values ('20000000-0000-0000-0000-000000000001', 5);
     raise exception 'facilitator could write mastery';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.session_items (session_id, position, template_id, topic_id, difficulty, params)
+      values ('40000000-0000-0000-0000-000000000001', 2, '30000000-0000-0000-0000-000000000001', 4, 1, '{}');
+    raise exception 'facilitator could write session items';
   exception when insufficient_privilege then null;
   end;
 end $$;
@@ -66,7 +86,10 @@ do $$ begin
   assert (select count(*) from public.pupils) = 0, 'B sees A''s pupil';
   assert (select count(*) from public.mastery) = 0, 'B sees A''s mastery';
   assert (select count(*) from public.attempts) = 0, 'B sees A''s attempts';
+  assert (select count(*) from public.session_items) = 0, 'B sees A''s session items';
 end $$;
+-- B cannot change A's group settings (the update matches no rows).
+update public.groups set post_test_open = false where id = '10000000-0000-0000-0000-000000000001';
 
 -- B cannot add a pupil to A's group or create a group for A.
 do $$ begin
@@ -91,6 +114,9 @@ do $$ begin
   assert (select count(*) from public.topics) = 0, 'anon sees topics';
 end $$;
 reset role;
+do $$ begin
+  assert (select post_test_open from public.groups where id = '10000000-0000-0000-0000-000000000001'), 'B changed A''s group';
+end $$;
 
 -- Deleting the group removes all its pupils' data (end-of-pilot deletion).
 delete from public.groups where id = '10000000-0000-0000-0000-000000000001';
@@ -98,6 +124,7 @@ do $$ begin
   assert (select count(*) from public.pupils) = 0, 'pupils not deleted with group';
   assert (select count(*) from public.attempts) = 0, 'attempts not deleted with group';
   assert (select count(*) from public.mastery) = 0, 'mastery not deleted with group';
+  assert (select count(*) from public.session_items) = 0, 'session items not deleted with group';
 end $$;
 
 select 'RLS checks passed' as result;
